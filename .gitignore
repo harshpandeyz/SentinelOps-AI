@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.turbo/
+.DS_Store
+*.log
+apps/web/.vite/
+packages/database/src/generated/
+test-results/
+evaluation/reports/
