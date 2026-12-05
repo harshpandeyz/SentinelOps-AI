@@ -1,0 +1,18 @@
+rules:
+  - id: sentinelops.fixture.untrusted-eval
+    message: "Fixture rule: dynamic evaluation of an expression in this test fixture."
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern: eval($EXPR)
+    metadata:
+      cwe: CWE-95
+      source: synthetic-scanner-fixture
+  - id: sentinelops.fixture.hardcoded-password
+    message: "Fixture rule: hardcoded fixture password string."
+    severity: WARNING
+    languages: [javascript, typescript]
+    # This custom rule is intentionally scoped to the inert, fake token constant in our fixture.
+    pattern: const FIXTURE_GITHUB_TOKEN = "$VALUE"
+    metadata:
+      cwe: CWE-798
+      source: synthetic-scanner-fixture
