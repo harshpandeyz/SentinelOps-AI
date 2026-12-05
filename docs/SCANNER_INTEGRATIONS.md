@@ -12,4 +12,4 @@ Scanner adapters implement availability/version checks, target validation, argum
 
 Missing binaries show unavailable status with install instructions and do not produce results. Fixture parsers and custom Semgrep rules use synthetic, inert test content. Every scan must have an authorized asset. Path traversal, symlink escape, timeout, output-size, and memory guards are enforced in the scanner package.
 
-Install scanner tools using their official installation guidance. The current environment's exact installed/missing list is recorded in [BUILD_STATUS.md](../BUILD_STATUS.md) and in the live Security Scanning screen.
+Install scanner tools using their official installation guidance. Check the live Security Scanning screen for the exact installed/missing list in your environment.

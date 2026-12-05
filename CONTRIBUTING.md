@@ -20,4 +20,4 @@ Use synthetic labels and inert fake secrets. Do not put customer code, real cred
 
 ## Git and delivery
 
-This local build was requested to remain uncommitted and unpushed. Do not trigger deployment workflows. CI files are verification-only and contain no deployment jobs.
+Keep changes focused and describe the behavior change in the commit message. CI files are verification-only and contain no deployment jobs.

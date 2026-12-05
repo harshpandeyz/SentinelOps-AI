@@ -33,7 +33,7 @@ This document describes the implemented local application, not a target-state de
 ## Residual risk and unverified controls
 
 - No production penetration test, independent code review, or hosted deployment was performed.
-- `pnpm audit` reports 9 dependency advisories (7 moderate, 2 high); affected packages and paths are recorded in `FINAL_STATUS.md`.
+- Run `pnpm audit` and review open dependency advisories before treating any checkout as clean.
 - Trivy, OSV-Scanner, ZAP, and Gitleaks are unavailable in the host environment. Semgrep is installed under `~/.local/bin` and requires that directory on `PATH`.
 - GHSA sync needs a GitHub token, OSV package queries need scanner-produced inventory, and natural-language analysis needs an LLM provider configuration.
 - LLM credentials are not configured. If enabled later, provider behavior and prompt-injection resistance need separate validation; no LLM is required for deterministic scanning or risk calculations.
