@@ -1,0 +1,681 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AssetKind {
+  REPOSITORY
+  CONTAINER
+  APPLICATION
+  CLOUD_RESOURCE
+}
+
+enum Criticality {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum Exposure {
+  INTERNET
+  INTERNAL
+  RESTRICTED
+  UNKNOWN
+}
+
+enum Severity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum VulnerabilityStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  ACCEPTED
+}
+
+enum FindingStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  ACCEPTED
+}
+
+enum ScanStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum InvestigationStatus {
+  OPEN
+  IN_PROGRESS
+  REQUIRES_REVIEW
+  CLOSED
+}
+
+enum AgentRunStatus {
+  QUEUED
+  RUNNING
+  AWAITING_APPROVAL
+  REQUIRES_REVIEW
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ReachabilityStatus {
+  CONFIRMED_VULNERABLE
+  POTENTIAL
+  UNREACHABLE
+  UNKNOWN
+  CONFIRMED_REMEDIATED
+}
+
+enum RiskCategory {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum RemediationStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum IntegrationProvider {
+  GITHUB
+  NVD
+  CISA_KEV
+  EPSS
+  OSV
+  SEMGREP
+  TRIVY
+  OWASP_ZAP
+  GITLEAKS
+  LLM
+  NOTIFICATIONS
+}
+
+enum ConnectionStatus {
+  NOT_CONFIGURED
+  PENDING_CREDENTIALS
+  PENDING_VERIFICATION
+  CONNECTED
+  ERROR
+}
+
+enum SyncStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  PENDING_CREDENTIALS
+}
+
+enum EvaluationStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String               @id @default(cuid())
+  email        String               @unique
+  fullName     String
+  passwordHash String
+  isActive     Boolean              @default(true)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  memberships  WorkspaceMembership[]
+  sessions     Session[]
+  auditEvents  AuditEvent[]
+}
+
+model Workspace {
+  id                String                @id @default(cuid())
+  name              String
+  slug              String                @unique
+  source            String                @default("user-created")
+  environmentLabel  String                @default("production")
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  memberships       WorkspaceMembership[]
+  sessions          Session[]
+  assets            Asset[]
+  integrations      Integration[]
+  vulnerabilities   Vulnerability[]
+  intelligenceRecords IntelligenceRecord[]
+  intelligenceCursors IntelligenceCursor[]
+  findings          Finding[]
+  riskAssessments   RiskAssessment[]
+  scans             Scan[]
+  scanFindings      ScanFinding[]
+  assetPackages     AssetPackage[]
+  investigations    Investigation[]
+  agentRuns         AgentRun[]
+  agentEvents       AgentEvent[]
+  remediationTickets RemediationTicket[]
+  approvals         Approval[]
+  auditEvents       AuditEvent[]
+  intelligenceSyncs IntelligenceSync[]
+  evaluationRuns    EvaluationRun[]
+}
+
+model Role {
+  id          String                @id @default(cuid())
+  key         String                @unique
+  name        String
+  permissions Json
+  canApprove  Boolean               @default(false)
+  createdAt   DateTime              @default(now())
+  memberships WorkspaceMembership[]
+}
+
+model WorkspaceMembership {
+  id          String    @id @default(cuid())
+  userId      String
+  workspaceId String
+  roleId      String
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  role        Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId, roleId])
+}
+
+model Session {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  userId      String
+  workspaceId String
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([workspaceId, expiresAt])
+}
+
+model Asset {
+  id               String      @id @default(cuid())
+  workspaceId      String
+  name             String
+  kind             AssetKind
+  owner            String      @default("")
+  criticality      Criticality @default(MEDIUM)
+  environmentLabel String
+  exposure         Exposure    @default(UNKNOWN)
+  authorized       Boolean     @default(false)
+  authorizedAt     DateTime?
+  targetPath       String?
+  targetUrl        String?
+  labApproved      Boolean     @default(false)
+  lastScanAt       DateTime?
+  riskScore        Float       @default(0)
+  source           String      @default("user-created")
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  workspace        Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  findings         Finding[]
+  scans            Scan[]
+  scanFindings     ScanFinding[]
+  packages         AssetPackage[]
+  investigations   Investigation[]
+
+  @@index([workspaceId, kind])
+  @@index([workspaceId, criticality])
+  @@index([workspaceId, authorized])
+}
+
+model Integration {
+  id                String              @id @default(cuid())
+  workspaceId       String
+  provider          IntegrationProvider
+  enabled           Boolean             @default(false)
+  connectionStatus  ConnectionStatus    @default(NOT_CONFIGURED)
+  config            Json?
+  secretCiphertext  String?
+  source            String              @default("user-configured")
+  environmentLabel  String              @default("production")
+  lastCheckedAt     DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  workspace         Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, provider])
+  @@index([workspaceId, connectionStatus])
+}
+
+model Vulnerability {
+  id                String              @id @default(cuid())
+  workspaceId       String
+  cveId             String
+  title             String
+  description       String              @default("")
+  severity          Severity
+  cvssScore         Float?
+  cvssVector        String?
+  epssScore         Float?
+  epssScoreRaw      String?
+  epssPercentile    Float?
+  epssPercentileRaw String?
+  epssAsOf          DateTime?
+  epssHistory       Json?
+  kev               Boolean?
+  kevDateAdded      DateTime?
+  kevDueDate        DateTime?
+  kevRequiredAction String?
+  kevNotes          String?
+  ecosystem         String              @default("unknown")
+  packageName       String              @default("unknown")
+  affectedVersions  String              @default("unknown")
+  affectedRanges    Json?
+  references        Json?
+  sourceUrl         String?
+  publishedAt       DateTime?
+  modifiedAt        DateTime?
+  fetchedAt         DateTime?
+  ingestedAt        DateTime?
+  fixedVersion      String?
+  source             String              @default("unknown")
+  environmentLabel  String              @default("production")
+  status             VulnerabilityStatus @default(OPEN)
+  firstDiscoveredAt DateTime             @default(now())
+  lastUpdatedAt     DateTime             @default(now())
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  workspace         Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  findings          Finding[]
+  scanFindings      ScanFinding[]
+  intelligenceRecords IntelligenceRecord[]
+  investigations    Investigation[]
+
+  @@unique([workspaceId, cveId])
+  @@index([workspaceId, severity, status])
+  @@index([workspaceId, kev])
+  @@index([workspaceId, lastUpdatedAt])
+}
+
+model Finding {
+  id               String        @id @default(cuid())
+  workspaceId      String
+  assetId          String
+  vulnerabilityId  String?
+  status           FindingStatus @default(OPEN)
+  riskScore        Float         @default(0)
+  reachability     ReachabilityStatus @default(UNKNOWN)
+  scanner          String?
+  ruleId           String?
+  title            String?
+  description      String?
+  filePath         String?
+  startLine        Int?
+  endLine          Int?
+  fingerprint      String?
+  evidence         Json?
+  packageName      String?
+  installedVersion String?
+  fixedVersion     String?
+  severity         Severity?
+  scanId           String?
+  source            String        @default("unknown")
+  environmentLabel String        @default("production")
+  firstSeenAt      DateTime      @default(now())
+  lastSeenAt       DateTime      @default(now())
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  workspace        Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  asset            Asset         @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  vulnerability    Vulnerability? @relation(fields: [vulnerabilityId], references: [id], onDelete: SetNull)
+  scan             Scan?         @relation(fields: [scanId], references: [id], onDelete: SetNull)
+  investigations   Investigation[]
+  remediationTickets RemediationTicket[]
+  riskAssessments  RiskAssessment[]
+
+  @@unique([assetId, vulnerabilityId])
+  @@unique([assetId, fingerprint])
+  @@index([workspaceId, status, riskScore])
+  @@index([workspaceId, assetId])
+  @@index([workspaceId, vulnerabilityId])
+}
+
+model Scan {
+  id               String     @id @default(cuid())
+  workspaceId      String
+  assetId           String
+  scanner           String
+  status            ScanStatus @default(QUEUED)
+  startedAt         DateTime?
+  completedAt       DateTime?
+  errorMessage      String?
+  scannerVersion    String?
+  progressPercent   Int          @default(0)
+  durationMs        Int?
+  logs              Json?
+  report            Json?
+  source            String     @default("system")
+  environmentLabel String     @default("production")
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  workspace         Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  asset             Asset      @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  scanFindings      ScanFinding[]
+  findings          Finding[]
+
+  @@index([workspaceId, status, createdAt])
+  @@index([workspaceId, assetId])
+}
+
+model ScanFinding {
+  id               String        @id @default(cuid())
+  workspaceId      String
+  scanId            String
+  assetId           String
+  vulnerabilityId  String
+  rawReference     String?
+  source            String
+  environmentLabel String
+  createdAt         DateTime      @default(now())
+  workspace         Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  scan              Scan          @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  asset             Asset         @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  vulnerability    Vulnerability @relation(fields: [vulnerabilityId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, scanId])
+}
+
+model Investigation {
+  id               String              @id @default(cuid())
+  workspaceId      String
+  findingId         String?
+  vulnerabilityId  String?
+  assetId           String?
+  triggerCve        String?
+  scanner           String              @default("SEMGREP")
+  title             String
+  status            InvestigationStatus @default(OPEN)
+  workflowState     String              @default("RECEIVED")
+  checkpointThreadId String?            @unique
+  state             Json?
+  errorMessage      String?
+  lastCheckpointAt  DateTime?
+  summary           String              @default("")
+  source            String              @default("system")
+  environmentLabel String              @default("production")
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  workspace         Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  finding           Finding?            @relation(fields: [findingId], references: [id], onDelete: SetNull)
+  vulnerability     Vulnerability?      @relation(fields: [vulnerabilityId], references: [id], onDelete: SetNull)
+  asset             Asset?              @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  agentRuns         AgentRun[]
+
+  @@index([workspaceId, status])
+}
+
+model AgentRun {
+  id               String         @id @default(cuid())
+  workspaceId      String
+  investigationId  String?
+  agentName         String
+  status            AgentRunStatus @default(QUEUED)
+  startedAt         DateTime?
+  completedAt       DateTime?
+  source            String         @default("system")
+  environmentLabel String         @default("production")
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  workspace         Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  investigation    Investigation? @relation(fields: [investigationId], references: [id], onDelete: SetNull)
+  events            AgentEvent[]
+
+  @@index([workspaceId, status, createdAt])
+}
+
+model AgentEvent {
+  id               String    @id @default(cuid())
+  workspaceId      String
+  agentRunId        String
+  eventType         String
+  message           String
+  data              Json?
+  source            String    @default("system")
+  environmentLabel String    @default("production")
+  createdAt         DateTime  @default(now())
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  agentRun          AgentRun  @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, agentRunId, createdAt])
+}
+
+model RemediationTicket {
+  id               String            @id @default(cuid())
+  workspaceId      String
+  findingId         String?
+  title             String
+  recommendation    String              @default("")
+  proposedUpgrade   Json?
+  patchProposal     String?
+  owner             String?
+  verificationStatus String             @default("PENDING")
+  status            RemediationStatus @default(OPEN)
+  targetDate        DateTime?
+  completedAt       DateTime?
+  source            String            @default("user-created")
+  environmentLabel String            @default("production")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  workspace         Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  finding           Finding?          @relation(fields: [findingId], references: [id], onDelete: SetNull)
+  approvals         Approval[]
+
+  @@index([workspaceId, status, targetDate])
+}
+
+model Approval {
+  id               String         @id @default(cuid())
+  workspaceId      String
+  ticketId          String
+  status            ApprovalStatus @default(PENDING)
+  requestedBy       String
+  decidedBy         String?
+  decisionNote      String?
+  rejectionReason   String?
+  actionType        String              @default("REMEDIATION")
+  expiresAt         DateTime?
+  decidedAt         DateTime?
+  source            String         @default("system")
+  environmentLabel String         @default("production")
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  workspace         Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ticket            RemediationTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, createdAt])
+}
+
+model AuditEvent {
+  id               String    @id @default(cuid())
+  workspaceId      String
+  actorUserId       String?
+  actorLabel        String
+  actorRole         String
+  action            String
+  resourceType      String
+  resourceId        String?
+  summary           String
+  metadata          Json?
+  requestId         String?
+  source            String    @default("user-action")
+  environmentLabel String    @default("production")
+  occurredAt        DateTime  @default(now())
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor             User?     @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, occurredAt])
+  @@index([workspaceId, action])
+  @@index([workspaceId, actorUserId])
+}
+
+model IntelligenceSync {
+  id               String       @id @default(cuid())
+  workspaceId      String
+  provider          String
+  status            SyncStatus   @default(QUEUED)
+  startedAt         DateTime?
+  completedAt       DateTime?
+  recordsIngested  Int          @default(0)
+  recordsFetched   Int          @default(0)
+  recordsUpdated   Int          @default(0)
+  recordsSkipped   Int          @default(0)
+  durationMs       Int?
+  sourceUrl        String?
+  errorDetails     Json?
+  metadata         Json?
+  errorMessage      String?
+  source            String       @default("system")
+  environmentLabel String       @default("production")
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  workspace         Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, createdAt])
+}
+
+model IntelligenceRecord {
+  id               String         @id @default(cuid())
+  workspaceId      String
+  vulnerabilityId  String?
+  provider         String
+  externalId       String
+  title            String
+  summary          String         @default("")
+  sourceUrl        String
+  publishedAt      DateTime?
+  modifiedAt       DateTime?
+  fetchedAt        DateTime
+  ingestedAt       DateTime       @default(now())
+  payload          Json
+  source           String
+  environmentLabel String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  workspace        Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  vulnerability    Vulnerability? @relation(fields: [vulnerabilityId], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, provider, externalId])
+  @@index([workspaceId, provider, ingestedAt])
+  @@index([workspaceId, vulnerabilityId])
+}
+
+model IntelligenceCursor {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  provider      String
+  cursor        String?
+  lastSuccessAt DateTime?
+  updatedAt     DateTime  @updatedAt
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, provider])
+}
+
+model AssetPackage {
+  id               String    @id @default(cuid())
+  workspaceId      String
+  assetId          String
+  ecosystem        String
+  name             String
+  version          String
+  packageManager   String?
+  path             String
+  direct           Boolean   @default(false)
+  source           String
+  environmentLabel String
+  discoveredAt     DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  asset            Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, ecosystem, name, version, path])
+  @@index([workspaceId, ecosystem, name, version])
+}
+
+model RiskAssessment {
+  id               String        @id @default(cuid())
+  workspaceId      String
+  findingId        String
+  score            Float
+  category         RiskCategory
+  inputs           Json
+  explanation      String
+  formula          String
+  sourceProvenance Json
+  assessedAt       DateTime      @default(now())
+  source           String
+  environmentLabel String
+  workspace        Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  finding          Finding       @relation(fields: [findingId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, category, assessedAt])
+  @@index([findingId, assessedAt])
+}
+
+model EvaluationRun {
+  id               String           @id @default(cuid())
+  workspaceId      String
+  name              String
+  status            EvaluationStatus @default(QUEUED)
+  startedAt         DateTime?
+  completedAt       DateTime?
+  source            String           @default("system")
+  environmentLabel String           @default("production")
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  workspace         Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  results           EvaluationResult[]
+
+  @@index([workspaceId, status, createdAt])
+}
+
+model EvaluationResult {
+  id               String        @id @default(cuid())
+  evaluationRunId  String
+  metric            String
+  value             Float?
+  details           Json?
+  source            String        @default("system")
+  environmentLabel String        @default("production")
+  createdAt         DateTime      @default(now())
+  evaluationRun    EvaluationRun @relation(fields: [evaluationRunId], references: [id], onDelete: Cascade)
+
+  @@index([evaluationRunId, metric])
+}
