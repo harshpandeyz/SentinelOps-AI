@@ -1,0 +1,10 @@
+{
+  "source": "synthetic-evaluation-fixture",
+  "environment": "evaluation",
+  "records": [
+    { "fixture": "security-lab/fixtures/vulnerable-project/package.json", "expected": "known vulnerable dependency fixture; verify advisory before classifying as CVE data" },
+    { "fixture": "security-lab/fixtures/patched-project/package.json", "expected": "patched dependency control" },
+    { "fixture": "security-lab/fixtures/unreachable-project/package.json", "expected": "unreachable vulnerable dependency control" }
+  ],
+  "note": "These are local fixtures. The harness does not claim a live CVE match without an installed dependency scanner and verified advisory source."
+}

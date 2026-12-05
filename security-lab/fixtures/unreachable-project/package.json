@@ -1,0 +1,9 @@
+{
+  "name": "sentinelops-unreachable-fixture",
+  "version": "0.0.0-fixture",
+  "private": true,
+  "description": "Synthetic scanner fixture only; the vulnerable dependency is not imported by this fixture entry point.",
+  "dependencies": {
+    "lodash": "4.17.15"
+  }
+}

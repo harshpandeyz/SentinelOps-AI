@@ -1,0 +1,1 @@
+{"id":"08-false-positive-control","title":"False-positive scanner control","category":"sast","description":"Run the scanner against a patched negative-control fixture and expect no findings.","dataset":"security-lab/fixtures/patched-project"}

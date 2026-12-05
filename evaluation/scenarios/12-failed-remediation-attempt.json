@@ -1,0 +1,1 @@
+{"id":"12-failed-remediation-attempt","title":"Failed remediation attempt","category":"remediation","description":"Verify a failed post-remediation scan leaves an open ticket with persisted evidence.","dataset":null}

@@ -1,0 +1,1 @@
+{"id":"02-patched-dependency","title":"Patched dependency","category":"dependency","description":"Confirm a patched package version does not produce the known vulnerable package finding.","dataset":"dependency-fixtures.json"}

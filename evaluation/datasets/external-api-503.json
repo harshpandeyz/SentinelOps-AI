@@ -1,0 +1,8 @@
+{
+  "source": "synthetic-local-http-fixture",
+  "environment": "evaluation",
+  "status": 503,
+  "retryAfterSeconds": 0,
+  "body": { "error": "synthetic upstream unavailable" },
+  "note": "A local ephemeral HTTP server returns this response. No public service is contacted."
+}

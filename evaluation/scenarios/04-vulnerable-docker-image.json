@@ -1,0 +1,1 @@
+{"id":"04-vulnerable-docker-image","title":"Vulnerable Docker image","category":"container","description":"Scan a deliberately vulnerable container image and persist its package findings.","dataset":"container-fixtures.json"}

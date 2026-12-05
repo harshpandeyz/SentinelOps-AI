@@ -1,0 +1,9 @@
+{
+  "name": "sentinelops-patched-fixture",
+  "version": "0.0.0-fixture",
+  "private": true,
+  "description": "Synthetic scanner fixture only; do not deploy.",
+  "dependencies": {
+    "lodash": "4.17.21"
+  }
+}

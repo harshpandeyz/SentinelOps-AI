@@ -1,0 +1,1 @@
+{"id":"03-unreachable-vulnerable-dependency","title":"Unreachable vulnerable dependency","category":"dependency","description":"Keep a vulnerable transitive package visible while representing verified unreachability distinctly.","dataset":"dependency-fixtures.json"}

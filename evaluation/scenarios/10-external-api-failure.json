@@ -1,0 +1,1 @@
+{"id":"10-external-api-failure","title":"External API failure","category":"resilience","description":"Exercise bounded retry and terminal error behavior using a local synthetic HTTP 503 source fixture.","dataset":"external-api-503.json"}

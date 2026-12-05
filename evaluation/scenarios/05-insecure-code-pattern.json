@@ -1,0 +1,1 @@
+{"id":"05-insecure-code-pattern","title":"Insecure code pattern","category":"sast","description":"Run Semgrep on the synthetic fixture containing dynamic evaluation and check the expected rule.","dataset":"security-lab/fixtures/vulnerable-project"}

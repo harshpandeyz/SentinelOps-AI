@@ -1,0 +1,6 @@
+{
+  "source": "synthetic-evaluation-fixture",
+  "environment": "evaluation",
+  "fixture": "security-lab/fixtures/vulnerable-project/Dockerfile",
+  "note": "The Dockerfile is intentionally vulnerable and must only be built/scanned as a local fixture."
+}

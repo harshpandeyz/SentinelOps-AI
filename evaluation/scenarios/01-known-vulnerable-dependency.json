@@ -1,0 +1,1 @@
+{"id":"01-known-vulnerable-dependency","title":"Known vulnerable dependency","category":"dependency","description":"Detect a vulnerable package and preserve the advisory and fixed-version evidence.","dataset":"dependency-fixtures.json"}
